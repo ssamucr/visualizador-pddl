@@ -1,0 +1,5 @@
+*.pddl
+*.plan
+*.sol
+node_modules/
+.vercel/

@@ -95,6 +95,25 @@
     afterFilesChanged([...list].map(f => f.name));
   }
 
+  /** Carga el dominio y el problema base que vienen con la web (carpeta ejemplo/). */
+  async function loadExample(quiet) {
+    try {
+      const names = await (await fetch('ejemplo/archivos.json', { cache: 'no-store' })).json();
+      for (const name of names) {
+        const r = await fetch('ejemplo/' + encodeURIComponent(name), { cache: 'no-store' });
+        if (!r.ok) throw new Error(name);
+        const text = await r.text();
+        A.files.set(name, Object.assign({ name, text }, classify(text)));
+      }
+      saveLocalFiles();
+      if (!quiet) { toast('Ejemplo cargado: dominio y problema base', 'ok'); afterFilesChanged(names); }
+      return names;
+    } catch (e) {
+      if (!quiet) toast('No se pudo cargar el ejemplo', 'err');
+      return null;
+    }
+  }
+
   async function linkFolder() {
     if (!window.showDirectoryPicker) { toast('Tu navegador no permite vincular carpetas (usa Chrome o Edge), o arranca el servidor local.', 'warn', 6000); return; }
     try {
@@ -489,6 +508,7 @@
     }
     $('#btnOpen').hidden = A.mode !== 'local';
     $('#btnLink').hidden = A.mode !== 'local' || !window.showDirectoryPicker;
+    $('#btnExample').hidden = A.mode !== 'local' || !/^https?:$/.test(location.protocol);
     const bs = $('#btnSolve');
     bs.disabled = A.solving || !A.task;
     bs.innerHTML = A.solving ? '<span class="spin"></span> Resolviendo…' : 'Resolver';
@@ -502,7 +522,7 @@
         (A.stale ? '<br><span class="muted">Se sigue mostrando la última versión que se pudo leer.</span>' : ''), 'err');
     } else if (!A.files.size) {
       setBanner(A.mode === 'local'
-        ? 'Pulsa <b>Abrir archivos…</b> o arrastra aquí tu dominio y tu problema (.pddl).' +
+        ? 'Pulsa <b>Abrir archivos…</b> o arrastra aquí tu dominio y tu problema (.pddl), o pulsa <b>Ejemplo</b> para ver el dominio y el problema base.' +
           (window.showDirectoryPicker ? ' Con <b>Vincular carpeta…</b> se actualiza solo cada vez que guardas.' : '')
         : `No hay archivos .pddl en <code>${esc(A.dir)}</code>.`, 'info');
     } else if (!A.sel.domain || !A.sel.problem) {
@@ -714,6 +734,7 @@
     $('#btnOpen').addEventListener('click', () => $('#fileInput').click());
     $('#fileInput').addEventListener('change', e => { addLocalFiles([...e.target.files]); e.target.value = ''; });
     $('#btnLink').addEventListener('click', linkFolder);
+    $('#btnExample').addEventListener('click', () => loadExample(false));
 
     $('#tFirst').addEventListener('click', () => go(0));
     $('#tPrev').addEventListener('click', () => go(A.k - 1));
@@ -881,6 +902,8 @@
       A.mode = 'local';
     }
     if (A.mode === 'local') restoreLocalFiles();
+    // en la web publicada, la primera visita arranca con el ejemplo para no tener que subir nada
+    if (A.mode === 'local' && !A.files.size && /^https?:$/.test(location.protocol)) await loadExample(true);
     ensureSelection();
     fillSelects();
     rebuild();

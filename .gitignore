@@ -1,4 +1,5 @@
 *.pddl
+!public/ejemplo/*.pddl
 *.plan
 *.sol
 node_modules/

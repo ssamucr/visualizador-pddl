@@ -508,7 +508,7 @@
     }
     $('#btnOpen').hidden = A.mode !== 'local';
     $('#btnLink').hidden = A.mode !== 'local' || !window.showDirectoryPicker;
-    $('#btnExample').hidden = A.mode !== 'local' || !/^https?:$/.test(location.protocol);
+    if ($('#btnExample')) $('#btnExample').hidden = A.mode !== 'local' || !/^https?:$/.test(location.protocol);
     const bs = $('#btnSolve');
     bs.disabled = A.solving || !A.task;
     bs.innerHTML = A.solving ? '<span class="spin"></span> Resolviendo…' : 'Resolver';
@@ -734,7 +734,7 @@
     $('#btnOpen').addEventListener('click', () => $('#fileInput').click());
     $('#fileInput').addEventListener('change', e => { addLocalFiles([...e.target.files]); e.target.value = ''; });
     $('#btnLink').addEventListener('click', linkFolder);
-    $('#btnExample').addEventListener('click', () => loadExample(false));
+    if ($('#btnExample')) $('#btnExample').addEventListener('click', () => loadExample(false));
 
     $('#tFirst').addEventListener('click', () => go(0));
     $('#tPrev').addEventListener('click', () => go(A.k - 1));

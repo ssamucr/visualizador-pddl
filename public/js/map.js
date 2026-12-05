@@ -38,6 +38,11 @@
           <label title="(visible_from ?o ?w): el objetivo ?o se ve desde ?w"><input type="checkbox" data-show="visibleFrom"> visible_from</label>
           <label><input type="checkbox" data-show="legend"> leyenda</label>
           <button data-act="relayout" title="Volver a colocar los nodos automáticamente">Recolocar</button>
+          <span class="zoom-btns">
+            <button data-act="zin" title="Acercar (también con la rueda del ratón)">+</button>
+            <button data-act="zout" title="Alejar (también con la rueda del ratón)">−</button>
+            <button data-act="zfit" title="Encuadrar todo (también con doble clic en el fondo)">Encuadrar</button>
+          </span>
         </div>
         <svg class="map-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
           <defs>
@@ -71,7 +76,13 @@
         this.saveLayout();
         if (this.ctx) this.render(this.ctx);
       });
+      el.querySelector('[data-act=zin]').addEventListener('click', () => this.zoomAt(1 / 1.25));
+      el.querySelector('[data-act=zout]').addEventListener('click', () => this.zoomAt(1.25));
+      el.querySelector('[data-act=zfit]').addEventListener('click', () => this.resetView());
+      this.view = null; // encuadre elegido por el usuario (null = automático)
+      this.auto = null; // encuadre automático
       this.initDrag();
+      this.initZoom();
       this.renderLegend();
     }
 
@@ -80,6 +91,7 @@
       this.task = task;
       if (layoutKey !== this.layoutKey) {
         this.layoutKey = layoutKey;
+        this.view = null;
         try { this.layout = JSON.parse(localStorage.getItem('pv-layout:' + layoutKey) || '{}'); } catch (e) { this.layout = {}; }
         this.dyn.forEach(g => g.remove());
         this.dyn.clear();
@@ -138,16 +150,67 @@
       return p.matrixTransform(this.svg.getScreenCTM().inverse());
     }
 
+    // ------------------------------------------------------------ zoom y desplazamiento
+
+    applyView() {
+      const v = this.view || this.auto;
+      if (v) this.svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+      this.el.querySelector('[data-act=zfit]').classList.toggle('on', !!this.view);
+    }
+
+    currentView() {
+      const vb = this.svg.viewBox.baseVal;
+      return { x: vb.x, y: vb.y, w: vb.width, h: vb.height };
+    }
+
+    /** Escala el encuadre por k (k < 1 acerca) manteniendo fijo el punto (px, py) del SVG. */
+    zoomAt(k, px, py) {
+      const v = this.currentView();
+      const nw = Math.max(160, Math.min(5000, v.w * k));
+      k = nw / v.w;
+      if (px === undefined) { px = v.x + v.w / 2; py = v.y + v.h / 2; }
+      this.view = { x: px - (px - v.x) * k, y: py - (py - v.y) * k, w: v.w * k, h: v.h * k };
+      this.applyView();
+    }
+
+    resetView() { this.view = null; this.applyView(); }
+
+    initZoom() {
+      this.svg.addEventListener('wheel', e => {
+        e.preventDefault();
+        const p = this.toSvg(e);
+        this.zoomAt(Math.pow(1.0015, e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY), p.x, p.y);
+      }, { passive: false });
+      this.svg.addEventListener('dblclick', e => {
+        if (e.target.closest('[data-drag], [data-select]')) return;
+        this.resetView();
+      });
+    }
+
     initDrag() {
       this.svg.addEventListener('pointerdown', e => {
         const g = e.target.closest('[data-drag]');
         const sel = e.target.closest('[data-select]');
-        if (!g && !sel) return;
+        if (!g && !sel) {
+          if (e.button !== 0 && e.pointerType === 'mouse' && e.button !== 1) return;
+          // arrastrar el fondo desplaza el mapa
+          this.pan = { x: e.clientX, y: e.clientY, v: this.currentView(), scale: this.svg.getScreenCTM().a };
+          this.svg.setPointerCapture(e.pointerId);
+          this.svg.classList.add('panning');
+          e.preventDefault();
+          return;
+        }
         this.drag = { name: g ? g.dataset.drag : null, select: (sel || g).dataset.select || (g && g.dataset.drag), x: e.clientX, y: e.clientY, moved: false };
         this.svg.setPointerCapture(e.pointerId);
         e.preventDefault();
       });
       this.svg.addEventListener('pointermove', e => {
+        if (this.pan) {
+          const { v, scale } = this.pan;
+          this.view = { x: v.x - (e.clientX - this.pan.x) / scale, y: v.y - (e.clientY - this.pan.y) / scale, w: v.w, h: v.h };
+          this.applyView();
+          return;
+        }
         if (!this.drag) return;
         if (!this.drag.moved && Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) < 4) return;
         if (!this.drag.name) return;
@@ -162,6 +225,7 @@
         if (this.ctx) this.render(this.ctx);
       });
       const end = () => {
+        if (this.pan) { this.pan = null; this.svg.classList.remove('panning'); return; }
         if (!this.drag) return;
         const moved = this.drag.moved;
         if (moved) this.saveLayout();
@@ -180,11 +244,13 @@
       if (!pts.length) return;
       const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
       let x0 = Math.min(...xs) - 145, x1 = Math.max(...xs) + 145;
-      let y0 = Math.min(...ys) - 112, y1 = Math.max(...ys) + 112;
+      // abajo cabe el rover con su nombre y su batería (llega a unas 125 unidades bajo el waypoint)
+      let y0 = Math.min(...ys) - 112, y1 = Math.max(...ys) + 140;
       const minW = 520, minH = 360;
       if (x1 - x0 < minW) { const c = (x0 + x1) / 2; x0 = c - minW / 2; x1 = c + minW / 2; }
       if (y1 - y0 < minH) { const c = (y0 + y1) / 2; y0 = c - minH / 2; y1 = c + minH / 2; }
-      this.svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+      this.auto = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      this.applyView();
     }
 
     // ------------------------------------------------------------ dibujo

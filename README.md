@@ -48,7 +48,7 @@ Los archivos cargados, los planes y la colocación del mapa se recuerdan en el n
 | **Cabecera** | Problema y dominio (el dominio se empareja solo por `(:domain …)`), planificador (`lama-first` o `dual-bfws-ffparser`), **Resolver**, **Pegar plan** (por ejemplo, la salida del planificador en VS Code) y los planes guardados en la carpeta. |
 | **Línea de tiempo** | `⏮ ◀ ▶ ▶▏ ⏭`, barra deslizante y velocidad. Debajo, un resumen: planificador, pasos, coste, nodos expandidos y si el plan es válido, en qué paso falla o si no cumple las metas. |
 | **Plan** (izquierda) | La lista de acciones. Haz clic en un paso para saltar a él. El log completo del planificador está en la pestaña *Salida del planificador*. |
-| **Mapa** | Ver la leyenda más abajo. Puedes arrastrar los nodos; «Recolocar» los vuelve a colocar automáticamente. Al hacer clic en un objeto, la pestaña *Estado* se filtra por él. |
+| **Mapa** | Ver la leyenda más abajo. **Rueda del ratón** (o `+` `−`) para acercar o alejar y **arrastrar el fondo** para moverte; «Encuadrar» o doble clic en el fondo vuelven a la vista completa. Puedes arrastrar los nodos; «Recolocar» los vuelve a colocar automáticamente. Al hacer clic en un objeto, la pestaña *Estado* se filtra por él. |
 | **Agentes y Metas** (derecha) | Cada rover: posición, batería, equipo, almacenes, cámaras y datos. Cada lander: canal libre y `lander_site`. Las metas indican en qué paso se logran. |
 | **Pestañas** (abajo) | *Acción del paso*, *Estado*, *Hacia delante*, *Hacia atrás*, *Diagnóstico* y *Salida del planificador*. |
 | **Código** (abajo) | El dominio y el problema con lo que importa en el paso actual resaltado. |

@@ -4,6 +4,8 @@ Depurador visual de planes para el dominio *Rovers* (Actividad 2). Enseña en un
 
 > **No toca tu trabajo.** El visualizador solo **lee** los `.pddl` de `../Desarrollo`; nunca escribe en esa carpeta. Los cambios que pruebes con «Editar borrador» se quedan en el navegador hasta que tú los copies a tu archivo.
 
+**Úsalo en línea:** https://visualizador-pddl.vercel.app (abre tus `.pddl` y pulsa «Resolver»; no hace falta instalar nada).
+
 ---
 
 ## 1. Arrancarlo (con servidor: recomendado)
